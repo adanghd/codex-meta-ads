@@ -8,6 +8,18 @@ Hubungkan Codex ke **server MCP resmi Meta** untuk membaca performa iklan Facebo
 >
 > **Sudah punya koneksi `meta_ads`?** Langsung ke langkah 5. Jangan membuat token baru jika akses laporan masih berfungsi.
 
+## Pilih tempat menjalankan analisis
+
+| Tempat kamu mengetik prompt | Jalur yang dipakai | Hasil pengujian |
+| --- | --- | --- |
+| Terminal dengan perintah `codex`, termasuk saat login memakai akun ChatGPT | [A · Codex CLI](#a-codex-cli) | Token sesi berhasil membaca laporan |
+| Aplikasi Codex atau ChatGPT Desktop di Windows dengan akses komputer lokal | [B · Desktop Windows](#b-desktop-windows) | Pembaca token terenkripsi berhasil di mesin Codex lokal |
+| Browser di chatgpt.com | [C · ChatGPT web](#c-chatgpt-web) | Panduan OAuth berdasarkan dokumentasi, belum diuji langsung |
+
+**Baru mulai?** Untuk A dan B, ikuti langkah 1–3 lalu pilih satu cara di langkah 4. Untuk C, siapkan aplikasi di langkah 1 lalu langsung ke jalur web. Pengguna web tidak perlu membuat token pengguna sistem untuk jalur OAuth ini.
+
+> Login ke Codex dengan akun ChatGPT tetap menggunakan konfigurasi Codex di komputer itu. ChatGPT di browser tidak membaca berkas lokal `~/.codex/config.toml`.
+
 ## Contoh hasil
 
 Angka berikut adalah simulasi. Kolom status dan tayangan menjawab dua pertanyaan berbeda.
@@ -21,7 +33,7 @@ Angka berikut adalah simulasi. Kolom status dan tayangan menjawab dua pertanyaan
 
 ## 1. Siapkan aplikasi Meta
 
-Siapkan akses pengelola ke portofolio bisnis, akun iklan yang ingin dianalisis, serta [Codex CLI](https://developers.openai.com/codex/cli/) yang sudah bisa dijalankan. Untuk langkah terminal di bawah, gunakan PowerShell di Windows.
+Siapkan akses pengelola ke portofolio bisnis, akun iklan yang ingin dianalisis, dan klien pilihanmu. Contoh perintah lokal di bawah memakai Windows PowerShell.
 
 Di [Meta for Developers](https://developers.facebook.com/apps/), buka aplikasi yang sesuai atau buat aplikasi baru. Pada **Contoh penggunaan → Iklan dan monetisasi**, cari **Buat & kelola iklan dengan Server MCP Iklan**. Hubungkan aplikasi ke portofolio bisnis yang tepat.
 
@@ -94,19 +106,42 @@ Untuk pelaporan, lewati `ads_management`. Hentikan rekaman layar sebelum klik **
 ## 4. Hubungkan Codex
 
 
-Pilih **satu jalur** sesuai cara kamu membuka Codex. Kedua jalur memakai server resmi yang sama dan nama `meta_ads`. Jika sudah ada konfigurasi dengan nama tersebut, cek `codex mcp get meta_ads` terlebih dahulu. Hindari entri ganda.
+**Pilih satu jalur.** [CLI](#a-codex-cli) dan [Desktop](#b-desktop-windows) dapat memakai konfigurasi yang sama pada host Codex yang sama. [ChatGPT web](#c-chatgpt-web) memakai koneksi terpisah.
 
-| Kamu menggunakan | Mulai di sini |
-| --- | --- |
-| Aplikasi Codex di Windows dan ingin menyimpan token terenkripsi | [A. Desktop Windows](#a-desktop-windows) |
-| Codex di terminal dan ingin memasukkan token setiap sesi | [B. CLI PowerShell](#b-cli-powershell) |
-| Koneksi yang sudah terpasang | [C. Periksa koneksi](#c-periksa-koneksi) |
+Untuk instalasi lokal, periksa apakah `meta_ads` sudah ada di **Settings → MCP servers** atau jalankan `codex mcp get meta_ads`. Jika sudah berfungsi, langsung [uji koneksinya](#uji-koneksi). Jangan menambahkan entri kedua atau mencampur dua metode autentikasi.
 
-### A. Desktop Windows
+### A. Codex CLI
+
+**A1 · Daftarkan sekali.** Pasang [Codex CLI](https://developers.openai.com/codex/cli/) dan masuk dengan akunmu. Di PowerShell, pastikan `codex --version` berhasil. Jalankan perintah berikut jika server belum terdaftar.
+
+```powershell
+codex mcp add meta_ads --url https://mcp.facebook.com/ads --bearer-token-env-var META_ADS_TOKEN
+codex mcp get meta_ads
+```
+
+**A2 · Jalankan setiap sesi.** Buka PowerShell di folder proyek ini. Tempel blok berikut dan masukkan token hanya pada prompt tersembunyi. Codex dan proses turunannya dapat membaca token selama sesi. Setelah keluar, blok memulihkan nilai variabel sebelumnya.
+
+```powershell
+$old = $env:META_ADS_TOKEN
+$secret = Read-Host 'Token Meta Ads' -AsSecureString
+try {
+    $env:META_ADS_TOKEN = [Net.NetworkCredential]::new('', $secret).Password
+    codex
+} finally {
+    $env:META_ADS_TOKEN = $old
+    $secret.Dispose()
+}
+```
+
+Di sesi terminal yang terbuka, [uji koneksi](#uji-koneksi). Pada sesi berikutnya cukup ulangi A2. Aplikasi Desktop yang sudah berjalan tidak mewarisi variabel dari terminal ini.
+
+### B. Desktop Windows
+
+Gunakan sesi lokal di aplikasi desktop. Jika sebelumnya kamu memilih A, terminal yang sudah terbuka tidak otomatis mengirim token ke aplikasi desktop. Untuk berpindah jalur, cadangkan pengaturan lama dan ganti hanya entri server terkait.
 
 Cara berikut memakai PowerShell bawaan Windows dan penyimpanan terenkripsi untuk akun Windows saat ini. Pengaturan diletakkan di folder pribadi Codex, di luar repo. Gunakan hanya di komputer tepercaya. Proses yang berjalan sebagai pengguna Windows yang sama dapat membaca token.
 
-**A1 · Simpan token secara lokal.** Buka **Windows PowerShell** dengan akun yang kamu pakai untuk Codex. Jalankan blok ini. Saat diminta, tempel token dari langkah 3 di prompt tersembunyi. Blok berhenti jika berkas tujuan sudah ada.
+**B1 · Simpan token secara lokal.** Buka **Windows PowerShell** dengan akun yang kamu pakai untuk Codex. Jalankan blok ini. Saat diminta, tempel token dari langkah 3 di prompt tersembunyi. Blok berhenti jika berkas tujuan sudah ada.
 
 ```powershell
 $dir = Join-Path $HOME '.codex'
@@ -122,7 +157,7 @@ try {
 }
 ```
 
-**A2 · Siapkan pembaca token.** Jalankan blok berikut di Windows PowerShell. Blok ini membuat berkas pembantu dan menampilkan konfigurasi yang bisa disalin. Jangan menjalankan berkas pembantu secara langsung karena keluarannya memuat token.
+**B2 · Siapkan pembaca token.** Jalankan blok berikut di Windows PowerShell. Blok ini membuat berkas pembantu dan menampilkan konfigurasi yang bisa disalin. Jangan menjalankan berkas pembantu secara langsung karena keluarannya memuat token.
 
 ```powershell
 $dir = Join-Path $HOME '.codex'
@@ -144,7 +179,7 @@ try {
 'http_headers_helper = ''powershell.exe -NoProfile -NonInteractive -File "' + $helper + '"'''
 ```
 
-**A3 · Hubungkan ke aplikasi.** Salin hanya tiga baris keluaran terakhir. Baris pertama adalah `[mcp_servers.meta_ads]`. Buka konfigurasi pribadi dengan perintah berikut.
+**B3 · Hubungkan ke aplikasi.** Salin hanya tiga baris keluaran terakhir. Baris pertama adalah `[mcp_servers.meta_ads]`. Buka konfigurasi pribadi dengan perintah berikut.
 
 ```powershell
 notepad "$HOME\.codex\config.toml"
@@ -152,49 +187,46 @@ notepad "$HOME\.codex\config.toml"
 
 Tempel tiga baris itu di bagian paling bawah, simpan, lalu tutup editor. Jika entri `[mcp_servers.meta_ads]` sudah ada, jangan tempel blok kedua. Jangan menggabungkan dua mekanisme token untuk server yang sama.
 
-Buka **Settings → MCP servers** di Codex. Pilih **Restart** untuk memuat kembali server jika tersedia, lalu buka percakapan lokal baru. Jika versi Codex tidak mengenali `http_headers_helper`, kembalikan perubahan konfigurasi tadi dan gunakan jalur B. [Referensi konfigurasi Codex](https://developers.openai.com/codex/config-reference/)
+Buka **Settings → MCP servers** di Codex. Pilih **Restart** untuk memuat kembali server jika tersedia, lalu buka percakapan lokal baru. Jika versi Codex tidak mengenali `http_headers_helper`, kembalikan perubahan konfigurasi tadi dan gunakan jalur A. [Referensi konfigurasi Codex](https://developers.openai.com/codex/config-reference/)
 
-### B. CLI PowerShell
+### C. ChatGPT web
 
-**B1 · Daftarkan sekali.** Di PowerShell, pastikan `codex --version` berhasil. Jalankan perintah berikut jika server belum terdaftar.
+**Jalur terpisah · belum diuji pada akun ini.** Gunakan bila workspace mengizinkan server MCP kustom. Jika opsi berikut tidak ada, periksa kebijakan workspace dengan admin atau gunakan Codex lokal.
 
-```powershell
-codex mcp add meta_ads --url https://mcp.facebook.com/ads --bearer-token-env-var META_ADS_TOKEN
-codex mcp get meta_ads
-```
+1. Buka [Plugins di ChatGPT](https://chatgpt.com/plugins). Pilih **+ → Add custom MCP server**. Beri nama `Meta Ads` dan deskripsi singkat.
+2. Pada **Connection**, masukkan `https://mcp.facebook.com/ads` persis seperti ini. Pilih **OAuth**.
+3. Untuk aplikasi Meta milik sendiri, masukkan **App ID** sebagai **OAuth Client ID** di pengaturan lanjutan jika tersedia. Salin URL pengalihan yang ditampilkan ChatGPT ke daftar redirect yang diizinkan di **Facebook Login for Business** pada aplikasi Meta. Jangan menebak URL atau menempel token PowerShell di chat.
+4. Tinjau izin dan peringatan keamanan. Jika sesuai, pilih **Create as a plugin**, tinjau alat yang terdeteksi, pasang plugin dan selesaikan otorisasi Meta ketika diminta. Hentikan proses jika akses yang diminta melebihi kebutuhan.
+5. Buka chat baru, ketik `@`, lalu pilih **Meta Ads**. Gunakan prompt uji di bawah dengan nama plugin tersebut. Untuk laporan pertama, salin prompt dari langkah 5 karena berkas lokal `AGENTS.md` tidak otomatis dimuat di browser.
 
-**B2 · Jalankan setiap sesi.** Buka PowerShell di folder proyek ini. Tempel blok berikut dan masukkan token hanya pada prompt tersembunyi. Codex dan proses turunannya dapat membaca token selama sesi. Setelah keluar, blok memulihkan nilai variabel sebelumnya.
+Rujukan resmi — [Koneksi plugin ChatGPT](https://developers.openai.com/plugins/deploy/connect-chatgpt/) · [Konfigurasi OAuth Meta Ads](https://developers.facebook.com/documentation/ads-commerce/ads-ai-connectors/ads-mcp-server/ads-mcp-server-get-started)
 
-```powershell
-$old = $env:META_ADS_TOKEN
-$secret = Read-Host 'Token Meta Ads' -AsSecureString
-try {
-    $env:META_ADS_TOKEN = [Net.NetworkCredential]::new('', $secret).Password
-    codex
-} finally {
-    $env:META_ADS_TOKEN = $old
-    $secret.Dispose()
-}
-```
+### Uji koneksi
 
-Jalankan analisis di sesi terminal yang baru terbuka. Aplikasi Desktop yang sudah berjalan tidak mewarisi variabel dari terminal ini.
 
-### C. Periksa koneksi
+1. Untuk CLI atau Desktop, buka folder repo ini di Codex agar [AGENTS.md](AGENTS.md) berlaku.
+2. Di Codex lokal, ketik `/mcp` di kolom chat. Cari `meta_ads` dan pastikan alatnya tersedia. Jika belum muncul, periksa [pengaturan MCP Codex](https://developers.openai.com/codex/mcp/).
+3. Di web, aktifkan plugin dengan `@`. Di semua jalur, kirim pesan berikut untuk menguji akses sebenarnya.
 
-1. Buka folder repo ini di Codex agar [AGENTS.md](AGENTS.md) berlaku.
-2. Ketik `/mcp` di kolom chat. Cari `meta_ads` dan pastikan alatnya tersedia. Jika belum muncul, periksa [pengaturan MCP Codex](https://developers.openai.com/codex/mcp/).
-3. Kirim pesan berikut untuk menguji akses sebenarnya.
-
-> Gunakan server meta_ads untuk menjalankan ads_get_ad_accounts. Tampilkan hanya nama akun, status, dan mata uang. Jangan tampilkan ID atau token. Jangan mengubah apa pun.
+> Gunakan koneksi Meta Ads yang dipilih untuk menjalankan ads_get_ad_accounts. Tampilkan hanya nama akun, status, dan mata uang. Jangan tampilkan ID atau token. Jangan mengubah apa pun.
 
 **Berhasil** jika akun yang diharapkan muncul. Jika ada beberapa akun, sebutkan nama akun tujuan di prompt laporan. Jika tidak ada akun, periksa kembali penetapan aset di langkah 2.
+
+<details>
+<summary>Apa yang sudah diuji dan apa batasnya?</summary>
+
+Pada Windows dengan Codex CLI 0.172.0, dua konfigurasi terpisah diuji melalui proses lokal `codex app-server`. Keduanya menemukan alat Meta, berhasil menjalankan `ads_get_ad_accounts`, dan mengembalikan belanja yang cocok untuk tiga iklan melalui `ads_get_ad_entities`.
+
+Pengujian memakai token pengguna sistem yang valid. Jalur Desktop memakai pembaca terenkripsi yang sudah terpasang. Contoh skrip B diuji terpisah dengan data tiruan. Pengujian ini tidak mencakup setiap tampilan Desktop, pemasangan dari nol pada komputer lain, atau OAuth ChatGPT web.
+
+</details>
 
 ## 5. Uji dengan laporan pertama
 
 Salin prompt ini ke Codex. File [AGENTS.md](AGENTS.md) menyediakan aturan analisis saat Codex bekerja di dalam repo ini.
 
 ```text
-Gunakan meta_ads dalam mode baca saja. Tampilkan nama akun yang dapat diakses.
+Gunakan koneksi Meta Ads yang dipilih dalam mode baca saja. Tampilkan nama akun yang dapat diakses.
 Jika ada lebih dari satu, tunggu saya memilih akun.
 Untuk tujuh hari penuh terakhir sesuai zona waktu akun, tampilkan belanja,
 tayangan, klik tautan, pembelian, nilai pembelian dan ROAS per kampanye.
@@ -227,4 +259,3 @@ Koneksi teruji jika akun yang diharapkan bisa dibaca dan permintaan laporan berh
 ---
 
 Panduan komunitas berbahasa Indonesia. Sumber utama tersedia di [Meta Ads MCP](https://developers.facebook.com/documentation/ads-commerce/ads-ai-connectors/ads-mcp-server/ads-mcp-server-get-started) dan [OpenAI Codex](https://developers.openai.com/codex/mcp/).
-
