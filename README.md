@@ -1,9 +1,11 @@
-# Analisis Meta Ads dengan Codex
+![Panduan MCP • Analisis Meta Ads dengan Codex](gambar/banner.png)
 
 Hubungkan Codex ke **server MCP resmi Meta** untuk membaca performa iklan Facebook dan Instagram. Panduan ini memakai pengguna sistem dengan akses pelaporan, dilengkapi 13 cuplikan layar berbahasa Indonesia.
 
 [Mulai dari Meta](#1-siapkan-aplikasi-meta) · [Hubungkan Codex](#4-hubungkan-codex) · [Tes koneksi](#5-uji-dengan-laporan-pertama) · [Kumpulan prompt](PROMPT.md) · [Atasi kendala](#jika-ada-kendala)
 
+> **Sudah selesai mengatur Meta?** Buka [langkah 4](#4-hubungkan-codex) untuk memasang koneksi, lalu [langkah 5](#5-uji-dengan-laporan-pertama) untuk menguji data asli.
+>
 > **Sudah punya koneksi `meta_ads`?** Langsung ke langkah 5. Jangan membuat token baru jika akses laporan masih berfungsi.
 
 ## Contoh hasil
@@ -91,27 +93,101 @@ Untuk pelaporan, lewati `ads_management`. Hentikan rekaman layar sebelum klik **
 
 ## 4. Hubungkan Codex
 
-Untuk instalasi baru, daftarkan server satu kali. Jika nama ini sudah ada, periksa konfigurasinya dahulu dan pertahankan mekanisme kredensial yang sudah berfungsi.
+
+Pilih **satu jalur** sesuai cara kamu membuka Codex. Kedua jalur memakai server resmi yang sama dan nama `meta_ads`. Jika sudah ada konfigurasi dengan nama tersebut, cek `codex mcp get meta_ads` terlebih dahulu. Hindari entri ganda.
+
+| Kamu menggunakan | Mulai di sini |
+| --- | --- |
+| Aplikasi Codex di Windows dan ingin menyimpan token terenkripsi | [A. Desktop Windows](#a-desktop-windows) |
+| Codex di terminal dan ingin memasukkan token setiap sesi | [B. CLI PowerShell](#b-cli-powershell) |
+| Koneksi yang sudah terpasang | [C. Periksa koneksi](#c-periksa-koneksi) |
+
+### A. Desktop Windows
+
+Cara berikut memakai PowerShell bawaan Windows dan penyimpanan terenkripsi untuk akun Windows saat ini. Pengaturan diletakkan di folder pribadi Codex, di luar repo. Gunakan hanya di komputer tepercaya. Proses yang berjalan sebagai pengguna Windows yang sama dapat membaca token.
+
+**A1 · Simpan token secara lokal.** Buka **Windows PowerShell** dengan akun yang kamu pakai untuk Codex. Jalankan blok ini. Saat diminta, tempel token dari langkah 3 di prompt tersembunyi. Blok berhenti jika berkas tujuan sudah ada.
+
+```powershell
+$dir = Join-Path $HOME '.codex'
+New-Item -ItemType Directory -Force -Path $dir | Out-Null
+$file = Join-Path $dir 'meta-report.dpapi'
+if (Test-Path $file) { throw 'Token sudah ada. Periksa koneksi sebelum menggantinya.' }
+$secret = Read-Host 'Tempel token Meta Ads' -AsSecureString
+try {
+    if ($secret.Length -eq 0) { throw 'Token kosong' }
+    [IO.File]::WriteAllText($file, (ConvertFrom-SecureString $secret))
+} finally {
+    $secret.Dispose()
+}
+```
+
+**A2 · Siapkan pembaca token.** Jalankan blok berikut di Windows PowerShell. Blok ini membuat berkas pembantu dan menampilkan konfigurasi yang bisa disalin. Jangan menjalankan berkas pembantu secara langsung karena keluarannya memuat token.
+
+```powershell
+$dir = Join-Path $HOME '.codex'
+$helper = Join-Path $dir 'meta-report.ps1'
+if (Test-Path $helper) { throw 'Pembaca token sudah ada.' }
+@'
+$ErrorActionPreference = 'Stop'
+$file = Join-Path $PSScriptRoot 'meta-report.dpapi'
+$secret = Get-Content -Raw -LiteralPath $file | ConvertTo-SecureString
+try {
+    $token = [Net.NetworkCredential]::new('', $secret).Password
+    @{Authorization = "Bearer $token"} | ConvertTo-Json -Compress
+} finally {
+    $secret.Dispose()
+}
+'@ | Set-Content -LiteralPath $helper -Encoding UTF8
+'[mcp_servers.meta_ads]'
+'url = "https://mcp.facebook.com/ads"'
+'http_headers_helper = ''powershell.exe -NoProfile -NonInteractive -File "' + $helper + '"'''
+```
+
+**A3 · Hubungkan ke aplikasi.** Salin hanya tiga baris keluaran terakhir. Baris pertama adalah `[mcp_servers.meta_ads]`. Buka konfigurasi pribadi dengan perintah berikut.
+
+```powershell
+notepad "$HOME\.codex\config.toml"
+```
+
+Tempel tiga baris itu di bagian paling bawah, simpan, lalu tutup editor. Jika entri `[mcp_servers.meta_ads]` sudah ada, jangan tempel blok kedua. Jangan menggabungkan dua mekanisme token untuk server yang sama.
+
+Buka **Settings → MCP servers** di Codex. Pilih **Restart** untuk memuat kembali server jika tersedia, lalu buka percakapan lokal baru. Jika versi Codex tidak mengenali `http_headers_helper`, kembalikan perubahan konfigurasi tadi dan gunakan jalur B. [Referensi konfigurasi Codex](https://developers.openai.com/codex/config-reference/)
+
+### B. CLI PowerShell
+
+**B1 · Daftarkan sekali.** Di PowerShell, pastikan `codex --version` berhasil. Jalankan perintah berikut jika server belum terdaftar.
 
 ```powershell
 codex mcp add meta_ads --url https://mcp.facebook.com/ads --bearer-token-env-var META_ADS_TOKEN
 codex mcp get meta_ads
 ```
 
-**Codex CLI di Windows** — buka PowerShell di folder proyek yang sudah kamu tinjau. Tempel blok berikut. Masukkan token hanya saat muncul prompt tersembunyi. Proses Codex dan proses turunannya dapat membaca variabel itu selama sesi berjalan.
+**B2 · Jalankan setiap sesi.** Buka PowerShell di folder proyek ini. Tempel blok berikut dan masukkan token hanya pada prompt tersembunyi. Codex dan proses turunannya dapat membaca token selama sesi. Setelah keluar, blok memulihkan nilai variabel sebelumnya.
 
 ```powershell
+$old = $env:META_ADS_TOKEN
 $secret = Read-Host 'Token Meta Ads' -AsSecureString
 try {
     $env:META_ADS_TOKEN = [Net.NetworkCredential]::new('', $secret).Password
     codex
 } finally {
-    Remove-Item Env:META_ADS_TOKEN -ErrorAction SilentlyContinue
+    $env:META_ADS_TOKEN = $old
     $secret.Dispose()
 }
 ```
 
-**Codex Desktop** — aplikasi yang sudah berjalan tidak mewarisi variabel dari terminal baru. Gunakan konfigurasi MCP dengan sumber kredensial yang tersedia bagi proses Desktop. Jika Desktop sudah memiliki koneksi aktif, cukup uji melalui chat. Lihat [konfigurasi MCP Codex](https://developers.openai.com/codex/mcp/).
+Jalankan analisis di sesi terminal yang baru terbuka. Aplikasi Desktop yang sudah berjalan tidak mewarisi variabel dari terminal ini.
+
+### C. Periksa koneksi
+
+1. Buka folder repo ini di Codex agar [AGENTS.md](AGENTS.md) berlaku.
+2. Ketik `/mcp` di kolom chat. Cari `meta_ads` dan pastikan alatnya tersedia. Jika belum muncul, periksa [pengaturan MCP Codex](https://developers.openai.com/codex/mcp/).
+3. Kirim pesan berikut untuk menguji akses sebenarnya.
+
+> Gunakan server meta_ads untuk menjalankan ads_get_ad_accounts. Tampilkan hanya nama akun, status, dan mata uang. Jangan tampilkan ID atau token. Jangan mengubah apa pun.
+
+**Berhasil** jika akun yang diharapkan muncul. Jika ada beberapa akun, sebutkan nama akun tujuan di prompt laporan. Jika tidak ada akun, periksa kembali penetapan aset di langkah 2.
 
 ## 5. Uji dengan laporan pertama
 
@@ -151,3 +227,4 @@ Koneksi teruji jika akun yang diharapkan bisa dibaca dan permintaan laporan berh
 ---
 
 Panduan komunitas berbahasa Indonesia. Sumber utama tersedia di [Meta Ads MCP](https://developers.facebook.com/documentation/ads-commerce/ads-ai-connectors/ads-mcp-server/ads-mcp-server-get-started) dan [OpenAI Codex](https://developers.openai.com/codex/mcp/).
+
