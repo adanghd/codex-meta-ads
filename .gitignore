@@ -1,0 +1,24 @@
+# Kredensial dan konfigurasi lokal
+.env
+.env.*
+.codex/
+*.dpapi
+*.pem
+*.key
+*token*
+*secret*
+config.toml
+
+# Laporan dan tangkapan layar mentah
+private/
+work/
+reports/
+exports/
+*.csv
+*.xlsx
+*.har
+*.log
+*.zip
+Screenshot*
+.DS_Store
+Thumbs.db
