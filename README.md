@@ -1,6 +1,6 @@
 ![Panduan MCP • Analisis Meta Ads dengan Codex](gambar/banner.png)
 
-## Quick Install — Hubungkan Meta Ads ke Codex
+## Quick Install Meta Ads untuk Codex
 
 Pilih **satu** cara di bawah. Keduanya meminta Codex menyiapkan koneksi Meta Ads dan memasang skill `meta-ads-audit` untuk semua proyek di akun pengguna lokal kamu.
 
