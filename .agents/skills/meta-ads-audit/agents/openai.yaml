@@ -1,0 +1,4 @@
+interface:
+  display_name: "Audit Meta Ads"
+  short_description: "Audit performa iklan dan event Meta Ads"
+  default_prompt: "Gunakan $meta-ads-audit untuk mengecek penayangan iklan dan biaya per pembelian."

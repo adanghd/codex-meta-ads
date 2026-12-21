@@ -8,6 +8,43 @@ Hubungkan Codex ke **server MCP resmi Meta** untuk membaca performa iklan Facebo
 >
 > **Sudah punya koneksi `meta_ads`?** Langsung ke langkah 5. Jangan membuat token baru jika akses laporan masih berfungsi.
 
+## Apa yang bisa dilakukan MCP Meta Ads?
+
+MCP (Model Context Protocol) menghubungkan Codex dengan alat yang disediakan Meta. Saat kamu bertanya “Kenapa iklan aktif tapi tidak tayang?”, Codex bisa membaca status penayangan, tayangan, dan belanja dari akun yang kamu izinkan. Hasilnya bergantung pada izin akun dan alat yang tersedia.
+
+| Pertanyaan | Data yang diperiksa |
+| --- | --- |
+| Iklan mana yang benar-benar tayang kemarin? | Status penayangan, tayangan, dan belanja per iklan |
+| Kenapa biaya per pembelian naik? | Perubahan belanja, klik tautan, dan pembelian pada dua periode sebanding |
+| Apakah penempatan dengan klik termurah menghasilkan penjualan? | Belanja, pembelian, dan nilai pembelian per penempatan |
+| Kenapa checkout banyak tetapi pembayaran sedikit? | Sumber event Pixel dan Conversions API, domain, serta deduplikasi jika tersedia |
+
+**Contoh membaca hasil.** Jika browser mengirim tiga event Purchase dan server mengirim tiga juga, bisa saja keduanya melaporkan pesanan yang sama. Periksa ID event dan cocokkan dengan pesanan lunas di sistem pembayaran sebelum menyebut jumlah pembeli. Akses laporan Meta saja tidak memberi Codex akses ke sistem pembayaran kamu.
+
+## Cara memakai skill audit Meta Ads
+
+MCP menyediakan akses data. [Skill `meta-ads-audit`](.agents/skills/meta-ads-audit/SKILL.md) memandu Codex membaca data tersebut secara konsisten, menghitung metrik, dan menunjukkan apa yang masih perlu dibuktikan. Skill ini bekerja dalam mode baca saja.
+
+1. Hubungkan Meta mengikuti [langkah 4](#4-hubungkan-codex). Kalau sudah terhubung, pakai koneksi yang ada.
+2. Buka folder repo ini di Codex CLI atau aplikasi Codex. Untuk proyek lain, salin seluruh folder `.agents/skills/meta-ads-audit/` ke lokasi yang sama di proyek tujuan. Pastikan folder tersembunyi `.agents` ikut tersalin.
+3. Ketik `$meta-ads-audit`, lalu tulis pertanyaan kamu. Jika skill belum muncul, mulai ulang Codex dan periksa folder proyek yang dibuka.
+
+```text
+$meta-ads-audit Bandingkan 7 hari penuh terakhir dengan 7 hari sebelumnya.
+Tunjukkan kampanye dengan kenaikan biaya per pembelian terbesar.
+Pisahkan perubahan jumlah klik dari perubahan jumlah pembelian.
+```
+
+```text
+$meta-ads-audit Periksa selisih InitiateCheckout dan Purchase.
+Pisahkan event browser dan server. Jelaskan data apa yang masih
+dibutuhkan untuk memastikan berapa pesanan yang sudah lunas.
+```
+
+Di ChatGPT web, gunakan [contoh prompt](PROMPT.md) dengan koneksi Meta yang tersedia di sana. File skill di folder lokal digunakan oleh Codex saat membuka proyek tersebut.
+
+Pelajari [MCP di Codex](https://developers.openai.com/codex/mcp/) dan [cara Codex menemukan skill](https://developers.openai.com/codex/skills/).
+
 ## Pilih tempat menjalankan analisis
 
 | Tempat kamu mengetik prompt | Jalur yang dipakai | Hasil pengujian |
