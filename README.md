@@ -1,5 +1,39 @@
 ![Panduan MCP • Analisis Meta Ads dengan Codex](gambar/banner.png)
 
+## Quick Install — Hubungkan Meta Ads ke Codex
+
+Pilih **satu** cara di bawah. Keduanya meminta Codex menyiapkan koneksi Meta Ads dan memasang skill `meta-ads-audit` untuk semua proyek di akun pengguna lokal kamu.
+
+### Codex Desktop
+
+Buka chat baru di Codex Desktop, lalu salin dan kirim prompt ini.
+
+```text
+Baca panduan di https://github.com/adanghd/codex-meta-ads dan jalankan setup untuk Codex Desktop.
+Gunakan salinan repo yang sudah ada atau clone jika belum ada.
+Periksa koneksi meta_ads. Gunakan koneksi yang sudah berfungsi.
+Jika belum terpasang, daftarkan server MCP resmi Meta sesuai panduan Desktop.
+Pasang folder .agents/skills/meta-ads-audit dari repo ke ~/.agents/skills/meta-ads-audit.
+Pandu saya jika perlu login atau persetujuan Meta. Jangan minta token di chat.
+Uji koneksi dengan menampilkan nama akun iklan yang bisa diakses.
+Laporkan status koneksi dan instalasi skill secara terpisah.
+Gunakan Meta Ads hanya untuk membaca data. Jangan ubah iklan, anggaran, atau izin akun.
+```
+
+### Codex CLI
+
+Kalau `codex --version` sudah berjalan, tempel satu baris ini di **PowerShell** lalu tekan Enter.
+
+```powershell
+codex "Ikuti https://github.com/adanghd/codex-meta-ads untuk setup Codex CLI. Gunakan repo lokal atau clone jika belum ada. Gunakan kembali koneksi meta_ads yang berfungsi atau daftarkan MCP resmi Meta jika belum ada. Salin folder .agents/skills/meta-ads-audit dari repo ke ~/.agents/skills/meta-ads-audit. Pandu autentikasi tanpa meminta token di chat. Uji dengan menampilkan nama akun iklan yang dapat diakses dan laporkan status skill. Hanya baca data Meta Ads. Jangan ubah iklan, anggaran, atau izin akun."
+```
+
+**Kalau Meta meminta autentikasi**, selesaikan login atau masukkan token lewat prompt tersembunyi sesuai [panduan koneksi](#4-hubungkan-codex). Jangan tempel token ke chat atau perintah di atas.
+
+**Cek hasilnya.** Pastikan nama akun iklan yang kamu harapkan muncul. Buka sesi Codex baru dan ketik `$meta-ads-audit` untuk mencari skill. Jika belum muncul, mulai ulang Codex.
+
+## Panduan manual
+
 Hubungkan Codex ke **server MCP resmi Meta** untuk membaca performa iklan Facebook dan Instagram. Panduan ini memakai pengguna sistem dengan akses pelaporan, dilengkapi 13 cuplikan layar berbahasa Indonesia.
 
 [Mulai dari Meta](#1-siapkan-aplikasi-meta) · [Hubungkan Codex](#4-hubungkan-codex) · [Tes koneksi](#5-uji-dengan-laporan-pertama) · [Kumpulan prompt](PROMPT.md) · [Atasi kendala](#jika-ada-kendala)
